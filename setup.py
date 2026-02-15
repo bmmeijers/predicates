@@ -1,4 +1,5 @@
-from setuptools import setup, find_packages, Extension
+import ast
+from setuptools import setup, Extension
 import os
 import sys
 try:
@@ -6,6 +7,9 @@ try:
     cython_available = True
 except ImportError:
     cython_available = False
+
+if not cython_available:
+    raise RuntimeError("Building geompreds requires Cython>=3.0. Use `pip install .` so build dependencies are installed automatically, or install manually with `pip install 'Cython>=3.0'`.")
 
 def get_version():
     """
@@ -16,7 +20,8 @@ def get_version():
     # have the cwd as part of the PYTHONPATH
     fn = os.path.join(os.path.dirname(__file__), 'src', 'geompreds', '__init__.py')
     try:
-        lines = open(fn, 'r').readlines()
+        with open(fn, "r", encoding="utf-8") as version_file:
+            lines = version_file.readlines()
     except IOError:
         raise RuntimeError("Could not determine version number"
                            "(%s not there)" % (fn))
@@ -24,7 +29,7 @@ def get_version():
     for l in lines:
         # include the ' =' as __version__ might be a part of __all__
         if l.startswith('__version__ =', ):
-            version = eval(l[13:])
+            version = ast.literal_eval(l.split("=", 1)[1].strip())
             break
     if version is None:
         raise RuntimeError("Could not determine version number: "
@@ -51,24 +56,14 @@ elif sys.platform.startswith('linux'):
     # see: https://gcc.gnu.org/wiki/FloatingPointMath
     args = ["-frounding-math","-fsignaling-nans", "-O0"]
 
-if cython_available:
-    # cythonize the source
-    ext_modules = cythonize([Extension("geompreds._geompreds",
-        define_macros = macros,
-        sources = ["src/geompreds/_geompreds.pyx",
-            "src/geompreds/pred.c"],
-        extra_compile_args=args,
-        extra_link_args=args,
-        include_dirs=['src/geompreds'])])
-else:
-    # use provided c file
-    ext_modules = [Extension("geompreds._geompreds",
-        define_macros = macros,
-        sources = ["src/geompreds/_geompreds.c",
-            "src/geompreds/pred.c"],
-        extra_compile_args=args,
-        extra_link_args=args,
-        include_dirs=['src/geompreds'])]
+# cythonize the source
+ext_modules = cythonize([Extension("geompreds._geompreds",
+    define_macros = macros,
+    sources = ["src/geompreds/_geompreds.pyx",
+        "src/geompreds/pred.c"],
+    extra_compile_args=args,
+    extra_link_args=args,
+    include_dirs=['src/geompreds'])], build_dir="build")
 
 
 if __name__ == "__main__":
@@ -81,7 +76,7 @@ if __name__ == "__main__":
                        "Fast Robust Predicates for Computational Geometry "
                        "for Python"),
         license = "MIT license",
-        url = "https://bitbucket.org/bmmeijers/predicates/",
+        url = "https://github.com/bmmeijers/predicates",
         package_dir = {'':'src'},
         packages = ['geompreds',],
         ext_modules = ext_modules,
@@ -93,8 +88,11 @@ if __name__ == "__main__":
             "License :: OSI Approved :: MIT License",
             "Operating System :: OS Independent",
             "Programming Language :: Python",
-            "Programming Language :: Python :: 2.7",
-            "Programming Language :: Python :: 3.6",
+            "Programming Language :: Python :: 3.8",
+            "Programming Language :: Python :: 3.9",
+            "Programming Language :: Python :: 3.10",
+            "Programming Language :: Python :: 3.11",
+            "Programming Language :: Python :: 3.12",
             "Programming Language :: Cython",
             "Topic :: Software Development :: Libraries",
             "Topic :: Software Development :: Libraries :: Python Modules",
